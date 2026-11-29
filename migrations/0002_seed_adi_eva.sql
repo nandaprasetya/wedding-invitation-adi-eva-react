@@ -280,7 +280,7 @@ OM SHANTI, SHANTI, SHANTI OM',
       "data": {
         "title": "Matur Suksma",
         "message": "Setiap ucapan dan doa yang kamu berikan, jadi bagian indah dalam cerita kami. Kami tak sabar menyambutmu di hari spesial nanti.",
-        "bgUrl": "/assets/img/GIK-1.png"
+        "logoUrl": "/assets/img/logo-putu-gede.png"
       }
     }
   ]',

@@ -195,15 +195,15 @@
 
 .dear {
     font-family: 'Cormorant Garamond', serif;
-    font-size: 1.4rem;
+    font-size: 1.25rem;
     font-weight: 400;
     letter-spacing: 0.05em;
-    margin-bottom: 0.4rem;
+    margin-bottom: 0.35rem;
 }
 
 .guest-name {
     font-family: 'Cormorant Garamond', serif;
-    font-size: 2.1rem;
+    font-size: 1.85rem;
     font-weight: 600;
     letter-spacing: 0.03em;
 }
@@ -1230,9 +1230,8 @@
 .section-footer {
     position: relative;
     width: 100%;
-    min-height: 90vh;
-    background-size: cover;
-    background-position: center;
+    min-height: 75vh;
+    background-color: #000000;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -1244,16 +1243,7 @@
 }
 
 .footer-overlay {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-        180deg, 
-        rgba(0, 0, 0, 0.45) 0%, 
-        rgba(0, 0, 0, 0.65) 50%, 
-        rgba(0, 0, 0, 0.85) 100%
-    );
-    z-index: 1;
-    pointer-events: none;
+    display: none;
 }
 
 .footer-content {
@@ -1282,8 +1272,23 @@
     font-size: 1.25rem;
     line-height: 1.65;
     color: #F0F0F0;
-    margin-bottom: 4rem;
+    margin-bottom: 2.5rem;
     text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+
+.footer-logo-wrap {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 1.5rem 0 4.25rem;
+}
+
+.footer-logo {
+    display: block;
+    width: 80%;
+    height: auto;
+    object-fit: contain;
 }
 
 .footer-branding {
@@ -1416,7 +1421,7 @@
 
 .opening-guest-name {
     font-family: 'Cormorant Garamond', serif;
-    font-size: 2.2rem;
+    font-size: 1.95rem;
     font-weight: 600;
     color: #FFFFFF;
     margin-bottom: 0.8rem;
@@ -1537,6 +1542,21 @@
     }
 }
 
+@media (max-width: 768px) {
+    .header-section .title {
+        font-size: clamp(1.85rem, 7vw, 2.2rem);
+    }
+    .guest-section .dear {
+        font-size: 1.15rem;
+    }
+    .guest-section .guest-name {
+        font-size: clamp(1.45rem, 5.2vw, 1.65rem);
+    }
+    .opening-guest-name {
+        font-size: clamp(1.55rem, 5.5vw, 1.8rem);
+    }
+}
+
 /* Mobile Layout (<= 500px): Display Right Panel Only */
 @media (max-width: 500px) {
     .outer-page {
@@ -1554,9 +1574,6 @@
         margin: 0 auto;
         min-height: 100vh;
         height: auto;
-    }
-    .title {
-        font-size: 2.5rem;
     }
     .section-quote {
         padding: 4rem 1.5rem;
@@ -1838,6 +1855,22 @@
     width: 100%;
     max-width: 500px;
     margin: 0 auto;
+}
+
+.invitation-root.is-embedded.is-mobile .header-section .title {
+    font-size: 2rem;
+}
+
+.invitation-root.is-embedded.is-mobile .guest-section .dear {
+    font-size: 1.15rem;
+}
+
+.invitation-root.is-embedded.is-mobile .guest-section .guest-name {
+    font-size: 1.55rem;
+}
+
+.invitation-root.is-embedded.is-mobile .opening-guest-name {
+    font-size: 1.65rem;
 }
 
 

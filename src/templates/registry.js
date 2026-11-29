@@ -223,16 +223,16 @@ export const SECTION_DEFINITIONS = {
   footer: {
     type: 'footer',
     label: 'Penutup & Branding',
-    description: 'Ucapan terima kasih penutup dan tautan Ansel Moments.',
+    description: 'Ucapan terima kasih penutup, foto logo, dan tautan Ansel Moments.',
     defaultVisible: true,
     removable: false,
     repeatable: false,
-    photoSlots: [{ path: 'bgUrl', label: 'Background Footer' }],
+    photoSlots: [{ path: 'logoUrl', label: 'Foto Logo' }],
     createDefaultData: () => ({
       title: 'Matur Suksma',
       message:
         'Setiap ucapan dan doa yang kamu berikan, jadi bagian indah dalam cerita kami. Kami tak sabar menyambutmu di hari spesial nanti.',
-      bgUrl: '',
+      logoUrl: '',
     }),
   },
 };

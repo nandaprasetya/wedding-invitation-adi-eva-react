@@ -982,7 +982,9 @@ export default function InvitationEditor({
           </div>
         );
 
-      case 'footer':
+      case 'footer': {
+        const effectiveLogoUrl = data.logoUrl !== undefined ? data.logoUrl : data.bgUrl || '';
+        const setFooterLogo = (nextUrl) => updateData({ logoUrl: nextUrl, bgUrl: '' });
         return (
           <div className="space-y-2.5">
             <input
@@ -999,9 +1001,44 @@ export default function InvitationEditor({
               onChange={(e) => updateData({ message: e.target.value })}
               className={INPUT_CLASS}
             />
-            {renderSlotPickerButton('bgUrl', 'Background Footer')}
+            <div className="space-y-1.5 rounded-xl bg-goldSand-50/70 border border-goldSand-100 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-codGray-900">Foto Logo</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setActiveSlot({
+                      sectionId: section.id,
+                      path: 'logoUrl',
+                      multiple: false,
+                      label: 'Foto Logo',
+                    })
+                  }
+                  className="rounded-lg bg-white border border-codGray-200 px-2.5 py-1 text-xs font-medium text-codGray-900 hover:bg-goldSand-100 cursor-pointer"
+                >
+                  Pilih dari Media Pool
+                </button>
+              </div>
+              <div className="flex items-center gap-2">
+                {effectiveLogoUrl && (
+                  <img
+                    src={effectiveLogoUrl}
+                    alt="Preview Logo"
+                    className="w-10 h-10 rounded-lg object-contain bg-codGray-950 p-1 border border-codGray-200 shrink-0"
+                  />
+                )}
+                <input
+                  type="text"
+                  value={effectiveLogoUrl}
+                  onChange={(e) => setFooterLogo(e.target.value)}
+                  placeholder="URL foto logo atau pilih dari Media Pool"
+                  className={INPUT_CLASS}
+                />
+              </div>
+            </div>
           </div>
         );
+      }
 
       default:
         return null;
