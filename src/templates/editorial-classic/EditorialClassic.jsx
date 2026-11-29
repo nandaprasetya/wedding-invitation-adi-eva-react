@@ -49,7 +49,7 @@ export default function EditorialClassic({
   const [activeVideoId, setActiveVideoId] = useState('');
   const audioRef = useRef(null);
   const ytIframeRef = useRef(null);
-  const desiredYtPlayRef = useRef(false);
+  const desiredMusicPlayRef = useRef(false);
   const ytConnectedRef = useRef(false);
 
   const musicUrl = invitation?.music_url || '';
@@ -63,6 +63,12 @@ export default function EditorialClassic({
     );
   }, []);
 
+  const playYoutubeNow = useCallback(() => {
+    sendYoutubeCommand('unMute');
+    sendYoutubeCommand('setVolume', [100]);
+    sendYoutubeCommand('playVideo');
+  }, [sendYoutubeCommand]);
+
   const sendYoutubeListening = useCallback(() => {
     ytIframeRef.current?.contentWindow?.postMessage(
       JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }),
@@ -71,14 +77,16 @@ export default function EditorialClassic({
   }, []);
 
   useEffect(() => {
-    desiredYtPlayRef.current = false;
+    desiredMusicPlayRef.current = false;
     ytConnectedRef.current = false;
     setIsMusicPlaying(false);
     setMusicError('');
   }, [musicUrl]);
 
+  // Pre-connect YouTube iframe while cover is shown so clicking "Buka Undangan"
+  // triggers playVideo synchronously inside the mobile tap gesture.
   useEffect(() => {
-    if (!musicYoutubeId || !isOpened || embedded) return undefined;
+    if (!musicYoutubeId || embedded) return undefined;
     ytConnectedRef.current = false;
 
     const handshakeTimer = setInterval(() => {
@@ -89,7 +97,7 @@ export default function EditorialClassic({
       sendYoutubeListening();
     }, 300);
 
-    const stopTimer = setTimeout(() => clearInterval(handshakeTimer), 8000);
+    const stopTimer = setTimeout(() => clearInterval(handshakeTimer), 10000);
 
     const onMessage = (event) => {
       if (event.origin !== 'https://www.youtube.com') return;
@@ -110,7 +118,7 @@ export default function EditorialClassic({
 
       if (payload.event === 'onError') {
         const code = payload.info;
-        desiredYtPlayRef.current = false;
+        desiredMusicPlayRef.current = false;
         setIsMusicPlaying(false);
         const msg =
           code === 101 || code === 150
@@ -123,15 +131,15 @@ export default function EditorialClassic({
 
       if (payload.event === 'onReady') {
         setMusicError('');
-        if (desiredYtPlayRef.current) {
-          sendYoutubeCommand('playVideo');
+        if (desiredMusicPlayRef.current) {
+          playYoutubeNow();
         }
         return;
       }
 
       const state =
         (payload.event === 'infoDelivery' || payload.event === 'initialDelivery') &&
-        typeof payload.info?.playerState === 'number'
+          typeof payload.info?.playerState === 'number'
           ? payload.info.playerState
           : payload.event === 'onStateChange' && typeof payload.info === 'number'
             ? payload.info
@@ -140,8 +148,8 @@ export default function EditorialClassic({
         setMusicError('');
         setIsMusicPlaying(true);
       } else if (state === 0) {
-        if (desiredYtPlayRef.current) {
-          sendYoutubeCommand('playVideo');
+        if (desiredMusicPlayRef.current) {
+          playYoutubeNow();
         } else {
           setIsMusicPlaying(false);
         }
@@ -156,7 +164,30 @@ export default function EditorialClassic({
       clearTimeout(stopTimer);
       window.removeEventListener('message', onMessage);
     };
-  }, [musicYoutubeId, isOpened, embedded, sendYoutubeCommand, sendYoutubeListening]);
+  }, [musicYoutubeId, embedded, playYoutubeNow, sendYoutubeCommand, sendYoutubeListening]);
+
+  // Fallback unlock for strict mobile browsers (iOS Safari / in-app WebViews) if initial
+  // tap occurred before the audio/YouTube player finished loading.
+  useEffect(() => {
+    if (!isOpened || embedded || !musicUrl || isMusicPlaying || musicError) return undefined;
+    const retryOnInteraction = (event) => {
+      if (!desiredMusicPlayRef.current) return;
+      if (event?.target?.closest?.('.btn-music-toggle')) return;
+      if (musicYoutubeId) {
+        playYoutubeNow();
+      } else if (audioRef.current && isDirectAudio && audioRef.current.paused) {
+        audioRef.current.muted = false;
+        audioRef.current.volume = 1;
+        audioRef.current.play().catch(() => {});
+      }
+    };
+    window.addEventListener('touchend', retryOnInteraction, { passive: true });
+    window.addEventListener('click', retryOnInteraction, { passive: true });
+    return () => {
+      window.removeEventListener('touchend', retryOnInteraction);
+      window.removeEventListener('click', retryOnInteraction);
+    };
+  }, [isOpened, embedded, musicUrl, musicYoutubeId, isDirectAudio, isMusicPlaying, musicError, playYoutubeNow]);
 
   const sections = useMemo(
     () => (Array.isArray(invitation?.sections) ? invitation.sections : []),
@@ -197,10 +228,12 @@ export default function EditorialClassic({
 
   const handleOpenInvitation = () => {
     setIsOpened(true);
+    desiredMusicPlayRef.current = true;
     if (musicYoutubeId) {
-      desiredYtPlayRef.current = true;
-      sendYoutubeCommand('playVideo');
+      playYoutubeNow();
     } else if (audioRef.current && isDirectAudio) {
+      audioRef.current.muted = false;
+      audioRef.current.volume = 1;
       audioRef.current
         .play()
         .then(() => {
@@ -216,16 +249,24 @@ export default function EditorialClassic({
   const toggleMusic = () => {
     if (musicYoutubeId) {
       const next = !isMusicPlaying;
-      desiredYtPlayRef.current = next;
-      sendYoutubeCommand(next ? 'playVideo' : 'pauseVideo');
+      desiredMusicPlayRef.current = next;
+      if (next) {
+        playYoutubeNow();
+      } else {
+        sendYoutubeCommand('pauseVideo');
+      }
       setIsMusicPlaying(next);
       return;
     }
     if (!audioRef.current || !isDirectAudio) return;
     if (isMusicPlaying) {
+      desiredMusicPlayRef.current = false;
       audioRef.current.pause();
       setIsMusicPlaying(false);
     } else {
+      desiredMusicPlayRef.current = true;
+      audioRef.current.muted = false;
+      audioRef.current.volume = 1;
       audioRef.current
         .play()
         .then(() => {
@@ -237,8 +278,8 @@ export default function EditorialClassic({
 
   const handlePlayVideo = (youtubeId) => {
     setActiveVideoId(youtubeId);
+    desiredMusicPlayRef.current = false;
     if (musicYoutubeId && isMusicPlaying) {
-      desiredYtPlayRef.current = false;
       sendYoutubeCommand('pauseVideo');
       setIsMusicPlaying(false);
     } else if (audioRef.current && isMusicPlaying) {
@@ -251,8 +292,8 @@ export default function EditorialClassic({
     sendYoutubeListening();
     sendYoutubeCommand('addEventListener', ['onStateChange']);
     sendYoutubeCommand('addEventListener', ['onError']);
-    if (desiredYtPlayRef.current) {
-      sendYoutubeCommand('playVideo');
+    if (desiredMusicPlayRef.current) {
+      playYoutubeNow();
     }
   };
 
@@ -261,14 +302,13 @@ export default function EditorialClassic({
   const displayTitle = coverData.title || invitation?.title || 'Undangan';
   const ytOrigin = typeof window !== 'undefined' ? window.location.origin : '';
   const ytMusicEmbedSrc = musicYoutubeId
-    ? `https://www.youtube.com/embed/${musicYoutubeId}?autoplay=1&loop=1&playlist=${musicYoutubeId}&enablejsapi=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&playsinline=1&rel=0&origin=${encodeURIComponent(ytOrigin)}`
+    ? `https://www.youtube.com/embed/${musicYoutubeId}?autoplay=0&loop=1&playlist=${musicYoutubeId}&enablejsapi=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&playsinline=1&rel=0&origin=${encodeURIComponent(ytOrigin)}`
     : '';
 
   return (
     <div
-      className={`invitation-root ${embedded ? 'is-embedded' : ''} ${
-        embeddedMobile ? 'is-mobile' : ''
-      }`}
+      className={`invitation-root ${embedded ? 'is-embedded' : ''} ${embeddedMobile ? 'is-mobile' : ''
+        }`}
     >
       {isPreview && !embedded && (
         <div className="invitation-preview-banner">
@@ -319,9 +359,18 @@ export default function EditorialClassic({
         </div>
       )}
 
-      {isDirectAudio && <audio ref={audioRef} loop src={musicUrl} preload="auto" />}
+      {isDirectAudio && (
+        <audio
+          ref={audioRef}
+          loop
+          src={musicUrl}
+          preload="auto"
+          onPlay={() => setIsMusicPlaying(true)}
+          onPause={() => setIsMusicPlaying(false)}
+        />
+      )}
 
-      {musicYoutubeId && isOpened && !embedded && (
+      {musicYoutubeId && !embedded && (
         <iframe
           ref={ytIframeRef}
           src={ytMusicEmbedSrc}
@@ -337,9 +386,9 @@ export default function EditorialClassic({
             height: '200px',
             right: 0,
             bottom: 0,
-            opacity: 0.001,
+            opacity: 0.01,
             pointerEvents: 'none',
-            zIndex: -1,
+            zIndex: 0,
             border: 0,
           }}
         />

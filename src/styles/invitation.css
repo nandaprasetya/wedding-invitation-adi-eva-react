@@ -1395,7 +1395,7 @@
 
 .opening-title {
     font-family: 'Cormorant Garamond', serif;
-    font-size: 3.2rem;
+    font-size: 3rem;
     font-weight: 600;
     letter-spacing: 0.1em;
     color: #FFFFFF;
@@ -1543,7 +1543,8 @@
 }
 
 @media (max-width: 768px) {
-    .header-section .title {
+    .header-section .title,
+    .opening-title {
         font-size: clamp(1.85rem, 7vw, 2.2rem);
     }
     .guest-section .dear {
@@ -1857,7 +1858,8 @@
     margin: 0 auto;
 }
 
-.invitation-root.is-embedded.is-mobile .header-section .title {
+.invitation-root.is-embedded.is-mobile .header-section .title,
+.invitation-root.is-embedded.is-mobile .opening-title {
     font-size: 2rem;
 }
 
